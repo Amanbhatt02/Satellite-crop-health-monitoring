@@ -6,9 +6,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
  
 app = Flask(__name__)
  
-# ── Earth Engine init ──────────────────────────────────────────────────────────
-# FIX 1: Use ee.Initialize directly — Authenticate() is only needed once
-# interactively. Remove it from production startup to avoid blocking the server.
+# ─ Earth Engine init
 import os
 import json
 
@@ -26,11 +24,11 @@ except Exception as e:
     print("EE init failed:", e)
     raise
  
-# ── Load asset ────────────────────────────────────────────────────────────────
+#  Load asset
 fields_ee = ee.FeatureCollection("users/amanbhatt/alathur_paddy_health_latest")
 print("Asset loaded")
  
-# ── Latest Sentinel-1 acquisition date ───────────────────────────────────────
+#  Latest Sentinel-1 acquisition date 
 try:
     latest_s1 = (
         ee.ImageCollection("COPERNICUS/S1_GRD")
@@ -48,7 +46,7 @@ except Exception as e:
  
 print("Latest Sentinel-1 acquisition:", latest_date)
  
-# ── Convert to GeoJSON ────────────────────────────────────────────────────────
+#  Convert to GeoJSON 
 import os, json
 
 CACHE_FILE = "/tmp/geojson_cache.json"
@@ -62,12 +60,10 @@ else:
     geojson["type"] = "FeatureCollection"
 print("Number of fields:", len(geojson["features"]))
  
-# ── Assign easy field names AND field_id ─────────────────────────────────────
-# FIX 2: field_id must be stored in properties so the frontend timeseries
-#         fetch (/timeseries/<field_id>) resolves to the correct feature.
+# ─ Assign easy field names AND field_id 
 for i, feature in enumerate(geojson["features"], start=1):
     feature["properties"]["field_name"] = f"Field {i}"
-    feature["properties"]["field_id"]   = i          # ← was missing before
+    feature["properties"]["field_id"]   = i          
  
 print("\nField Health Data:\n")
  
@@ -90,7 +86,7 @@ for feature in geojson["features"]:
     )
  
  
-# ── Routes ───
+#  Routes
  
 @app.route("/")
 def dashboard():
@@ -108,7 +104,7 @@ def dashboard():
         healthy_fields=healthy,
         moderate_fields=moderate,
         low_fields=low,
-        latest_date=latest_date       # ← was passed but never shown before FIX 1 in HTML
+        latest_date=latest_date       
     )
  
  
@@ -123,7 +119,7 @@ def manual_refresh():
 @app.route("/timeseries/<int:field_id>")
 def timeseries(field_id):
     try:
-        # field_id is 1-based (matches the field_name "Field N")
+        
         feature_index = field_id - 1
  
         if feature_index < 0 or feature_index >= len(geojson["features"]):
@@ -177,7 +173,7 @@ def recalculate_health():
     try:
         paddy_fields = ee.FeatureCollection("users/amanbhatt/alathur_paddy_fields")
 
-        # Assign field_id
+        
         paddy_fields = paddy_fields.map(
             lambda f: f.set('field_id', f.id())
         )
@@ -308,7 +304,7 @@ def recalculate_health():
         task.start()
         print("GEE export task started — asset will update in a few minutes")
 
-        # Update in-memory geojson immediately from fresh calculation
+        
         new_geojson = export_fields.getInfo()
         new_geojson["type"] = "FeatureCollection"
 
