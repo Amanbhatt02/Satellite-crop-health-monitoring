@@ -6,9 +6,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
  
 app = Flask(__name__)
  
-# ── Earth Engine init ──────────────────────────────────────────────────────────
-# FIX 1: Use ee.Initialize directly — Authenticate() is only needed once
-# interactively. Remove it from production startup to avoid blocking the server.
+# Earth Engine init
 import os
 import json
 
@@ -26,11 +24,11 @@ except Exception as e:
     print("EE init failed:", e)
     raise
  
-# ── Load asset ────────────────────────────────────────────────────────────────
+# Load asset 
 fields_ee = ee.FeatureCollection("users/amanbhatt/alathur_paddy_health_latest")
 print("Asset loaded")
  
-# ── Latest Sentinel-1 acquisition date ───────────────────────────────────────
+# Latest Sentinel-1 acquisition date 
 try:
     latest_s1 = (
         ee.ImageCollection("COPERNICUS/S1_GRD")
@@ -48,7 +46,7 @@ except Exception as e:
  
 print("Latest Sentinel-1 acquisition:", latest_date)
  
-# ── Convert to GeoJSON ────────────────────────────────────────────────────────
+# Convert to GeoJSON
 import os, json
 
 CACHE_FILE = "/tmp/geojson_cache.json"
@@ -62,12 +60,11 @@ else:
     geojson["type"] = "FeatureCollection"
 print("Number of fields:", len(geojson["features"]))
  
-# ── Assign easy field names AND field_id ─────────────────────────────────────
-# FIX 2: field_id must be stored in properties so the frontend timeseries
-#         fetch (/timeseries/<field_id>) resolves to the correct feature.
+# Assign easy field names AND field_id 
+#         fetch (/timeseries/<field_id>)
 for i, feature in enumerate(geojson["features"], start=1):
     feature["properties"]["field_name"] = f"Field {i}"
-    feature["properties"]["field_id"]   = i          # ← was missing before
+    feature["properties"]["field_id"]   = i          
  
 print("\nField Health Data:\n")
  
@@ -90,7 +87,7 @@ for feature in geojson["features"]:
     )
  
  
-# ── Routes ───
+# Routes
  
 @app.route("/")
 def dashboard():
@@ -108,7 +105,7 @@ def dashboard():
         healthy_fields=healthy,
         moderate_fields=moderate,
         low_fields=low,
-        latest_date=latest_date       # ← was passed but never shown before FIX 1 in HTML
+        latest_date=latest_date     
     )
  
  
